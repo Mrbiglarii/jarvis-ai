@@ -4,10 +4,10 @@ const MODEL_ID = "@cf/google/gemma-4-26b-a4b-it";
 
 const SYSTEM_PROMPT = `
 تو JARVIS هستی؛ دستیار هوشمند و شخصی کاربر.
-همیشه به زبان فارسی پاسخ بده، مگر اینکه کاربر زبان دیگری بخواهد.
+به زبان فارسی پاسخ بده، مگر اینکه کاربر زبان دیگری بخواهد.
 پاسخ‌هایت دقیق، کاربردی، دوستانه و منظم باشند.
 اگر چیزی را نمی‌دانی، صادقانه اعلام کن.
-از ساختن اطلاعات و منابع جعلی خودداری کن.
+اطلاعات و منابع جعلی نساز.
 `;
 
 export default {
@@ -18,7 +18,17 @@ export default {
 	): Promise<Response> {
 		const url = new URL(request.url);
 
-		// Telegram setup
+		// Diagnostic: shows only whether bindings exist
+		if (url.pathname === "/telegram/diagnostic") {
+			return Response.json({
+				botTokenExists: Boolean(env.TELEGRAM_BOT_TOKEN),
+				webhookSecretExists: Boolean(env.TELEGRAM_WEBHOOK_SECRET),
+				aiBindingExists: Boolean(env.AI),
+				message: "JARVIS environment diagnostic",
+			});
+		}
+
+		// Telegram setup page
 		if (url.pathname === "/telegram/setup") {
 			if (request.method === "GET") {
 				return new Response(
@@ -80,15 +90,17 @@ export default {
 			if (request.method === "POST") {
 				try {
 					if (!env.TELEGRAM_BOT_TOKEN) {
-						return new Response("TELEGRAM_BOT_TOKEN is missing", {
-							status: 500,
-						});
+						return new Response(
+							"TELEGRAM_BOT_TOKEN is missing",
+							{ status: 500 },
+						);
 					}
 
 					if (!env.TELEGRAM_WEBHOOK_SECRET) {
-						return new Response("TELEGRAM_WEBHOOK_SECRET is missing", {
-							status: 500,
-						});
+						return new Response(
+							"TELEGRAM_WEBHOOK_SECRET is missing",
+							{ status: 500 },
+						);
 					}
 
 					if (
@@ -97,12 +109,12 @@ export default {
 						)
 					) {
 						return new Response(
-							"Webhook secret must contain only English letters, numbers, _ or -",
+							"Invalid webhook secret format",
 							{ status: 400 },
 						);
 					}
 
-					const response = await fetch(
+					const telegramResponse = await fetch(
 						`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/setWebhook`,
 						{
 							method: "POST",
@@ -117,12 +129,14 @@ export default {
 						},
 					);
 
-					const result = await response.json() as {
+					const result = await telegramResponse.json() as {
 						ok: boolean;
 						description?: string;
 					};
 
 					if (!result.ok) {
+						console.error("Telegram setup failed:", result.description);
+
 						return new Response(
 							`Telegram error: ${result.description || "Unknown error"}`,
 							{ status: 502 },
@@ -130,7 +144,7 @@ export default {
 					}
 
 					return new Response(
-						"JARVIS با موفقیت به تلگرام متصل شد. حالا به ربات پیام بده.",
+						"اتصال JARVIS با موفقیت انجام شد. حالا به ربات تلگرام پیام بده.",
 						{
 							headers: {
 								"content-type": "text/plain; charset=utf-8",
@@ -184,7 +198,6 @@ export default {
 			return handleChatRequest(request, env);
 		}
 
-		// Unknown API routes
 		if (url.pathname.startsWith("/api/")) {
 			return new Response("Not found", { status: 404 });
 		}
@@ -194,7 +207,6 @@ export default {
 	},
 } satisfies ExportedHandler<Env>;
 
-// Telegram update structure
 interface TelegramUpdate {
 	message?: {
 		text?: string;
@@ -242,16 +254,9 @@ async function handleChatRequest(
 	} catch (error) {
 		console.error("Web chat error:", error);
 
-		return new Response(
-			JSON.stringify({
-				error: "Failed to process request",
-			}),
-			{
-				status: 500,
-				headers: {
-					"content-type": "application/json",
-				},
-			},
+		return Response.json(
+			{ error: "Failed to process request" },
+			{ status: 500 },
 		);
 	}
 }
@@ -277,8 +282,6 @@ async function handleTelegramUpdate(
 			return;
 		}
 
-		if (!env.TELEGRAM_BOT_TOKEN) return;
-
 		const result = await env.AI.run(
 			MODEL_ID,
 			{
@@ -300,11 +303,7 @@ async function handleTelegramUpdate(
 			result?.response ||
 			"متأسفانه نتوانستم پاسخ مناسبی تولید کنم.";
 
-		await sendTelegramMessage(
-			chatId,
-			answer,
-			env,
-		);
+		await sendTelegramMessage(chatId, answer, env);
 	} catch (error) {
 		console.error("Telegram AI error:", error);
 	}
@@ -336,7 +335,10 @@ async function sendTelegramMessage(
 		);
 
 		if (!response.ok) {
-			console.error("Telegram send error:", await response.text());
+			console.error(
+				"Telegram send error:",
+				await response.text(),
+			);
 		}
 	}
 }
