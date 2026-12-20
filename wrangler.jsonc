@@ -18,5 +18,12 @@
 	"ai": {
 		"binding": "AI"
 	},
+	"secrets": {
+  "required": [
+    "TELEGRAM_BOT_TOKEN",
+    "TELEGRAM_WEBHOOK_SECRET"
+  ]
+},
 	"upload_source_maps": true
+	
 }
