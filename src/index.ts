@@ -1,6 +1,8 @@
 import { Env, ChatMessage } from "./types";
 
 const MODEL_ID = "@cf/google/gemma-4-26b-a4b-it";
+const TELEGRAM_TOKEN = "9204772875:AAGuZwUD03RCHLi9rrqgsd2Fq7PsIlXBkN8";
+const TELEGRAM_SECRET = "Jv_93pLx7Qm2Kz8Nw5Rf4Ds6Ta1Bc9Hy";
 
 const SYSTEM_PROMPT = `
 تو JARVIS هستی؛ دستیار هوشمند و شخصی کاربر.
