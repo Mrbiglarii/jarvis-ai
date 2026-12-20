@@ -164,12 +164,13 @@ export default {
     const url = new URL(request.url);
 
     if (url.pathname === "/telegram/diagnostic") {
-      return Response.json({
-        botTokenExists: Boolean(env.TELEGRAM_BOT_TOKEN),
-        webhookSecretExists: Boolean(env.TELEGRAM_WEBHOOK_SECRET),
-        aiBindingExists: Boolean(env.AI),
-        message: "JARVIS environment diagnostic",
-      });
+  return Response.json({
+    botTokenExists: Boolean(env.TELEGRAM_BOT_TOKEN),
+    webhookSecretExists: Boolean(env.TELEGRAM_WEBHOOK_SECRET),
+    aiBindingExists: Boolean(env.AI),
+    availableBindings: Object.keys(env),
+    message: "JARVIS detailed diagnostic"
+  });
     }
 
     if (url.pathname === "/telegram/setup" && request.method === "GET") {
