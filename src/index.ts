@@ -86,18 +86,7 @@ export default {
 			if (request.method === "POST") {
 				try {
 					const form = await request.formData();
-					const secret = form.get("secret");
-
-					if (
-						typeof secret !== "string" ||
-						!env.TELEGRAM_WEBHOOK_SECRET ||
-						secret !== env.TELEGRAM_WEBHOOK_SECRET
-					) {
-						return new Response("رمز امنیتی اشتباه است.", {
-							status: 401,
-						});
-					}
-
+					
 					if (!env.TELEGRAM_BOT_TOKEN) {
 						return new Response("Bot token is missing.", {
 							status: 500,
